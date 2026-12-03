@@ -1921,7 +1921,10 @@ public final class RelocViewModel: ObservableObject {
     // MARK: - Session Readiness
 
     public var canStartSession: Bool {
-        mfiSigner != nil && !snapshot.isRunning
+        // Keep the start button tappable even when the bundled MFi signer is
+        // missing; startSessionInternal already guards `mfiSigner == nil`
+        // and surfaces `error.mfi_unavailable` via alertMessage.
+        !snapshot.isRunning
     }
 
     // MARK: - Location Injection Session
