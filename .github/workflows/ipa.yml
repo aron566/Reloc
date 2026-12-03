@@ -1,0 +1,42 @@
+name: Build IPA
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (Release, iphoneos, no signing)
+        run: xcodebuild build -project Reloc.xcodeproj -scheme Reloc -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find build/DerivedData -type d -name 'Reloc.app' | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Reloc.app not found"
+            find build/DerivedData -type d | head -n 50
+            exit 1
+          fi
+          mkdir -p build/Payload
+          ditto "$APP_PATH" "build/Payload/Reloc.app"
+          cd build && zip -r Reloc.ipa Payload
+
+      - name: Upload Reloc.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reloc.ipa
+          path: build/Reloc.ipa
